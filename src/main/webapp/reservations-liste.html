@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liste des Réservations</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .header h1 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .filter-section {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .filter-section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .filter-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .filter-controls input[type="date"] {
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .filter-controls input[type="date"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        .btn-secondary:hover {
+            background: #f8f9fa;
+            transform: translateY(-2px);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.1em;
+        }
+        
+        .reservations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .reservation-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .reservation-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .reservation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .reservation-id {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #667eea;
+        }
+        
+        .reservation-date {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        
+        .reservation-details {
+            margin-bottom: 15px;
+        }
+        
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .detail-value {
+            color: #333;
+            text-align: right;
+        }
+        
+        .section-title {
+            color: #667eea;
+            font-weight: 600;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 50px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .no-results-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        .no-results h3 {
+            color: #667eea;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        
+        .no-results p {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .stats {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        
+        .stats h3 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .stats p {
+            color: #666;
+            font-size: 1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Liste des Réservations</h1>
+            <p>Consultez et filtrez les réservations d'hôtels</p>
+        </div>
+        
+        <div class="filter-section">
+            <h2>🔍 Filtrer par date</h2>
+            <div class="filter-controls">
+                <input type="date" id="dateFilter" placeholder="Sélectionner une date">
+                <button class="btn btn-primary" onclick="filterByDate()">Filtrer</button>
+                <button class="btn btn-secondary" onclick="loadAllReservations()">Réinitialiser</button>
+            </div>
+        </div>
+        
+        <div class="stats" id="stats" style="display: none;">
+            <h3 id="statsCount">0</h3>
+            <p id="statsText">réservations trouvées</p>
+        </div>
+        
+        <div id="loadingDiv" class="loading">
+            <div class="loading-spinner"></div>
+            <p>Chargement des réservations...</p>
+        </div>
+        
+        <div id="errorDiv" class="error" style="display: none;"></div>
+        
+        <div id="reservationsContainer" class="reservations-grid"></div>
+        
+        <div id="noResultsDiv" class="no-results" style="display: none;">
+            <div class="no-results-icon">🔍</div>
+            <h3>Aucune réservation trouvée</h3>
+            <p>Essayez de modifier vos critères de recherche</p>
+        </div>
+    </div>
+    
+    <script>
+        let API_BASE_URL = 'http://localhost:8080/BackOffice/reservation/api';
+        let API_TOKEN = '';
+        
+        // Charger la configuration et les réservations au démarrage
+        window.onload = function() {
+            loadConfigAndReservations();
+        };
+        
+        // Charger la configuration (token) depuis le serveur FrontOffice
+        async function loadConfigAndReservations() {
+            try {
+                const response = await fetch('/FrontOffice/config/token');
+                const data = await response.json();
+                
+                if (data.success) {
+                    API_TOKEN = data.token;
+                    if (data.apiBaseUrl) {
+                        API_BASE_URL = data.apiBaseUrl + '/reservation/api';
+                    }
+                    console.log('Configuration chargée avec succès');
+                    console.log('Token:', API_TOKEN ? 'présent' : 'absent');
+                    
+                    // Charger les réservations après avoir obtenu le token
+                    loadAllReservations();
+                } else {
+                    showError('Impossible de charger la configuration: ' + (data.error || 'Erreur inconnue'));
+                }
+            } catch (error) {
+                console.error('Erreur lors du chargement de la configuration:', error);
+                showError('Erreur de connexion au serveur de configuration');
+            }
+        }
+        
+        // Charger toutes les réservations
+        function loadAllReservations() {
+            document.getElementById('dateFilter').value = '';
+            loadReservations(API_BASE_URL + '/list');
+        }
+        
+        // Filtrer par date
+        function filterByDate() {
+            const dateInput = document.getElementById('dateFilter');
+            const date = dateInput.value;
+            
+            if (!date) {
+                alert('Veuillez sélectionner une date');
+                return;
+            }
+            
+            loadReservations(API_BASE_URL + '/list/filter?date=' + date);
+        }
+        
+        // Fonction générique pour charger les réservations
+        function loadReservations(url) {
+            const loadingDiv = document.getElementById('loadingDiv');
+            const errorDiv = document.getElementById('errorDiv');
+            const container = document.getElementById('reservationsContainer');
+            const noResultsDiv = document.getElementById('noResultsDiv');
+            const statsDiv = document.getElementById('stats');
+            
+            // Vérifier que le token est disponible
+            if (!API_TOKEN) {
+                showError('Token d\'authentification non disponible. Rechargez la page.');
+                return;
+            }
+            
+            // Afficher le loading
+            loadingDiv.style.display = 'block';
+            errorDiv.style.display = 'none';
+            container.innerHTML = '';
+            noResultsDiv.style.display = 'none';
+            statsDiv.style.display = 'none';
+            
+            // Ajouter le token en paramètre d'URL
+            const separator = url.includes('?') ? '&' : '?';
+            const urlWithToken = url + separator + 'token=' + encodeURIComponent(API_TOKEN);
+            
+            fetch(urlWithToken)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erreur réseau: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    loadingDiv.style.display = 'none';
+                    
+                    if (!data.success) {
+                        // Si l'erreur concerne le token, afficher un message spécifique
+                        if (data.code === 401 || (data.error && data.error.includes('Token'))) {
+                            showError('🔒 ' + (data.error || 'Token invalide ou expiré. Vérifiez la configuration.'));
+                        } else {
+                            showError(data.error || 'Erreur inconnue');
+                        }
+                        return;
+                    }
+                    
+                    const reservations = data.reservations;
+                    
+                    if (!reservations || reservations.length === 0) {
+                        noResultsDiv.style.display = 'block';
+                        return;
+                    }
+                    
+                    // Afficher les statistiques
+                    statsDiv.style.display = 'block';
+                    document.getElementById('statsCount').textContent = reservations.length;
+                    document.getElementById('statsText').textContent = 
+                        reservations.length > 1 ? 'réservations trouvées' : 'réservation trouvée';
+                    
+                    // Afficher les réservations
+                    displayReservations(reservations);
+                })
+                .catch(error => {
+                    loadingDiv.style.display = 'none';
+                    showError('Erreur de connexion à l\'API: ' + error.message);
+                    console.error('Erreur:', error);
+                });
+        }
+        
+        // Afficher les réservations
+        function displayReservations(reservations) {
+            const container = document.getElementById('reservationsContainer');
+            container.innerHTML = '';
+            
+            reservations.forEach(reservation => {
+                const card = createReservationCard(reservation);
+                container.appendChild(card);
+            });
+        }
+        
+        // Créer une carte de réservation
+        function createReservationCard(reservation) {
+            const card = document.createElement('div');
+            card.className = 'reservation-card';
+            
+            const formattedDate = formatDate(reservation.dateReservation);
+            
+            card.innerHTML = `
+                <div class="reservation-header">
+                    <span class="reservation-id">#${reservation.id}</span>
+                    <span class="reservation-date">📅 ${formattedDate}</span>
+                </div>
+                
+                <div class="reservation-details">
+                    <div class="detail-row">
+                        <span class="detail-label">👥 Personnes:</span>
+                        <span class="detail-value">${reservation.nbPersonnes}</span>
+                    </div>
+                </div>
+                
+                ${reservation.client ? `
+                    <div class="section-title">👤 Client</div>
+                    <div class="reservation-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Nom:</span>
+                            <span class="detail-value">${reservation.client.nom} ${reservation.client.prenom}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Email:</span>
+                            <span class="detail-value">${reservation.client.email}</span>
+                        </div>
+                    </div>
+                ` : ''}
+                
+                ${reservation.hotel ? `
+                    <div class="section-title">🏨 Hôtel</div>
+                    <div class="reservation-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Nom:</span>
+                            <span class="detail-value">${reservation.hotel.nom}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Ville:</span>
+                            <span class="detail-value">${reservation.hotel.ville}, ${reservation.hotel.pays}</span>
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+            
+            return card;
+        }
+        
+        // Formater la date
+        function formatDate(dateString) {
+            // Format reçu: yyyy-MM-dd
+            if (typeof dateString === 'string') {
+                const [year, month, day] = dateString.split('-');
+                return `${day}/${month}/${year}`;
+            }
+            return dateString;
+        }
+        
+        // Afficher une erreur
+        function showError(message) {
+            const errorDiv = document.getElementById('errorDiv');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
